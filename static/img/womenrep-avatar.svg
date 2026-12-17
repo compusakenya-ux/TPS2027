@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <circle cx="60" cy="60" r="56" fill="#2e1036" stroke="#ec4899" stroke-width="5"/>
+  <path d="M24 102 C28 78 42 70 60 70 C78 70 92 78 96 102 Z" fill="#831843"/>
+  <circle cx="60" cy="45" r="18" fill="#8d5524"/>
+  <path d="M38 48 C38 24 48 20 60 20 C72 20 82 24 82 48 C78 36 70 33 60 33 C50 33 42 36 38 48 Z" fill="#0f172a"/>
+  <rect x="24" y="92" width="72" height="18" rx="9" fill="#ec4899"/>
+  <text x="60" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="800" fill="#ffffff">WOMEN REP</text>
+</svg>

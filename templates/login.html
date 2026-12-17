@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — Decision 2027 | Elections Control HQ</title>
+    <meta name="description" content="Decision 2027 — Elections Control HQ. Secure RBAC Authentication Portal for Kenya's August 10, 2027 General Election." />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="/static/css/hq.css" />
+</head>
+<body class="login-body">
+    <!-- National Kenya Tricolor Bar -->
+    <div class="flag-strip"></div>
+
+    <main class="login-wrapper">
+        <div class="login-grid">
+            <!-- Left: Authentication Portal Card -->
+            <section class="login-card">
+                <div style="display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.5rem;">
+                    <div class="brand-emblem" style="width: 56px; height: 56px;">
+                        <img src="/static/img/kenya-emblem.svg" alt="Kenya Command Emblem" />
+                    </div>
+                    <div>
+                        <div class="brand-title" style="font-size: 1.6rem;">
+                            DECISION 2027
+                            <span class="brand-badge">HQ</span>
+                        </div>
+                        <div class="brand-subtitle">Elections Control HQ • Secure RBAC Portal</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem;">
+                    <span class="badge-date"><i class="fa fa-calendar-day"></i> Election Day: August 10, 2027</span>
+                    <span class="badge-cap"><i class="fa fa-users"></i> 27,000,000 Max Registered</span>
+                    <span class="badge-50k"><i class="fa fa-shield"></i> Max 700 / Station</span>
+                </div>
+
+                <form id="login-form" novalidate>
+                    <div style="margin-bottom: 1.1rem;">
+                        <label class="form-label" for="login-username">Username or Official Email</label>
+                        <input
+                            type="text"
+                            id="login-username"
+                            name="username"
+                            class="form-control"
+                            style="width: 100%; padding: 0.72rem 0.95rem;"
+                            placeholder="e.g. nca_admin or pa_agent"
+                            autocomplete="username"
+                            required
+                        />
+                    </div>
+
+                    <div style="margin-bottom: 1.25rem;">
+                        <label class="form-label" for="login-password">Password</label>
+                        <input
+                            type="password"
+                            id="login-password"
+                            name="password"
+                            class="form-control"
+                            style="width: 100%; padding: 0.72rem 0.95rem;"
+                            placeholder="Enter your secure password"
+                            autocomplete="current-password"
+                            required
+                        />
+                    </div>
+
+                    <div
+                        id="login-error"
+                        role="alert"
+                        style="display: none; margin-bottom: 1rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-size: 0.84rem;"
+                    ></div>
+
+                    <button
+                        type="submit"
+                        id="btn-login-submit"
+                        class="btn-action"
+                        style="width: 100%; padding: 0.82rem; font-size: 0.92rem;"
+                    >
+                        <i class="fa fa-shield-halved"></i> Sign In to Control HQ
+                    </button>
+                </form>
+
+                <div style="margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--border-glass); font-size: 0.76rem; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                    <span><i class="fa fa-lock" style="color: var(--emerald);"></i> Argon2id + HttpOnly JWT + CSRF Protected</span>
+                    <span><i class="fa fa-link" style="color: var(--gold);"></i> SHA-256 Audit Chain</span>
+                </div>
+            </section>
+
+            <!-- Right: RBAC Designation Matrix & Demo Role Quick-Fill Helper -->
+            <aside class="login-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem;">
+                        <h2 style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa fa-id-badge" style="color: var(--gold);"></i>
+                            RBAC Role Designations
+                        </h2>
+                        <span style="font-size: 0.72rem; color: var(--text-muted);">Click a role to autofill</span>
+                    </div>
+
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.45;">
+                        Every Voting Record, Votes Count, Statutory Form Upload, Transmission, and Audit PDF action is strictly enforced server-side by designation:
+                    </p>
+
+                    <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+                        <div class="demo-role-card" data-demo-user="pa_agent" data-demo-pass="PA2027!Secure">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem;">
+                                    <span class="role-badge role-PA">PA</span>
+                                    <strong style="font-size: 0.86rem;">Party Agent (Station Level)</strong>
+                                </div>
+                                <div style="font-size: 0.73rem; color: var(--text-muted);">
+                                    Voting POST/GET/PUT • Votes Count POST/GET/PUT • Upload/Delete Forms • Transmit Tally
+                                </div>
+                            </div>
+                            <span style="font-family: monospace; font-size: 0.74rem; color: #34d399;">pa_agent</span>
+                        </div>
+
+                        <div class="demo-role-card" data-demo-user="cpa1_agent" data-demo-pass="CPA12027!Secure">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem;">
+                                    <span class="role-badge role-CPA1">CPA1</span>
+                                    <strong style="font-size: 0.86rem;">Constituency Party Agent</strong>
+                                </div>
+                                <div style="font-size: 0.73rem; color: var(--text-muted);">
+                                    Voting GET/PUT • Votes Count POST/GET/PUT • Upload/Delete Forms • Transmit Tally
+                                </div>
+                            </div>
+                            <span style="font-family: monospace; font-size: 0.74rem; color: #60a5fa;">cpa1_agent</span>
+                        </div>
+
+                        <div class="demo-role-card" data-demo-user="cpa2_agent" data-demo-pass="CPA22027!Secure">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem;">
+                                    <span class="role-badge role-CPA2">CPA2</span>
+                                    <strong style="font-size: 0.86rem;">County Party Agent</strong>
+                                </div>
+                                <div style="font-size: 0.73rem; color: var(--text-muted);">
+                                    Voting GET • Votes Count GET • Audit Trail GET &amp; Print Official PDF
+                                </div>
+                            </div>
+                            <span style="font-family: monospace; font-size: 0.74rem; color: #c084fc;">cpa2_agent</span>
+                        </div>
+
+                        <div class="demo-role-card" data-demo-user="nca_admin" data-demo-pass="NCA2027!Secure">
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.2rem;">
+                                    <span class="role-badge role-NCA">NCA</span>
+                                    <strong style="font-size: 0.86rem;">National Centre Admin</strong>
+                                </div>
+                                <div style="font-size: 0.73rem; color: var(--text-muted);">
+                                    Full National View • DELETE Records/Tallies • Audit Trail &amp; PDF • Allocate Users/Roles
+                                </div>
+                            </div>
+                            <span style="font-family: monospace; font-size: 0.74rem; color: var(--gold);">nca_admin</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 1.2rem; padding: 0.75rem 0.9rem; border-radius: 10px; background: rgba(255, 215, 0, 0.06); border: 1px solid rgba(255, 215, 0, 0.2); font-size: 0.75rem; color: #e2e8f0;">
+                    <i class="fa fa-earth-africa" style="color: var(--gold); margin-right: 0.35rem;"></i>
+                    <strong>47 Counties • 290 Constituencies • 50,000+ Real IEBC Polling Stations</strong> with Dual Voting &amp; Counting Command Modes and Interactive Three.js 3D Kenya Telemetry.
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script src="/static/js/auth.js"></script>
+</body>
+</html>

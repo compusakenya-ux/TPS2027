@@ -1,0 +1,94 @@
+# ==============================================================================
+# Decision 2027 — Elections Control HQ
+# Google Cloud Build CI/CD Pipeline (Cloud Run Staging & Production)
+# Target GCP Project: pkmombasa
+# Target DockerHub Repo: pkmombasa/decision-2027
+# ==============================================================================
+
+substitutions:
+  _PROJECT_ID: "pkmombasa"
+  _REGION: "europe-west1"
+  _AR_REPO: "decision-2027"
+  _SERVICE_NAME: "decision-2027-staging"
+  _APP_ENV: "staging"
+  _DOCKERHUB_REPO: "pkmombasa/decision-2027"
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "5"
+  _MEMORY: "1Gi"
+  _CPU: "1"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: "E2_HIGHCPU_8"
+
+steps:
+  # 1. Build production multi-stage Docker image
+  - id: "build-image"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "--tag"
+      - "${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}"
+      - "--tag"
+      - "${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:latest"
+      - "--tag"
+      - "${_DOCKERHUB_REPO}:${SHORT_SHA}"
+      - "--tag"
+      - "${_DOCKERHUB_REPO}:latest"
+      - "."
+
+  # 2. Push image to Google Artifact Registry
+  - id: "push-artifact-registry"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "push"
+      - "--all-tags"
+      - "${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}"
+
+  # 3. Deploy to Cloud Run with Secret Manager bindings (Maps API, Gemini API, App Secret)
+  - id: "deploy-cloud-run"
+    name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    entrypoint: "gcloud"
+    args:
+      - "run"
+      - "deploy"
+      - "${_SERVICE_NAME}"
+      - "--project=${_PROJECT_ID}"
+      - "--region=${_REGION}"
+      - "--image=${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}"
+      - "--platform=managed"
+      - "--port=8080"
+      - "--cpu=${_CPU}"
+      - "--memory=${_MEMORY}"
+      - "--min-instances=${_MIN_INSTANCES}"
+      - "--max-instances=${_MAX_INSTANCES}"
+      - "--timeout=300"
+      - "--allow-unauthenticated"
+      - "--set-env-vars=ENVIRONMENT=${_APP_ENV},GCP_PROJECT_ID=${_PROJECT_ID},DOCKERHUB_REPO=${_DOCKERHUB_REPO},ELECTION_DATE=2027-08-10,MAX_VOTERS_PER_STATION=700,MAX_NATIONAL_REGISTERED_VOTERS=27000000,COOKIE_SECURE=true,TRUSTED_PROXY=true"
+      - "--set-secrets=SECRET_KEY=decision2027-secret-key:latest,GOOGLE_MAPS_API_KEY=decision2027-google-maps-key:latest,GEMINI_API_KEY=decision2027-gemini-api-key:latest"
+
+  # 4. Post-deploy smoke verification against /api/config
+  - id: "verify-deployment"
+    name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        set -euo pipefail
+        SERVICE_URL=$$(gcloud run services describe "${_SERVICE_NAME}" \
+          --project="${_PROJECT_ID}" \
+          --region="${_REGION}" \
+          --format="value(status.url)")
+        echo "Verifying live endpoint: $${SERVICE_URL}/api/config"
+        curl --fail --silent --show-error "$${SERVICE_URL}/api/config"
+        echo ""
+        echo "Deployment verified successfully."
+
+# Optional: To also publish directly to DockerHub from Cloud Build, store a
+# DockerHub Personal Access Token in Secret Manager (`dockerhub-token`) and add
+# an `availableSecrets` block with `docker login -u pkmombasa --password-stdin`
+# followed by `docker push ${_DOCKERHUB_REPO}:latest`.
+
+images:
+  - "${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${SHORT_SHA}"
+  - "${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:latest"

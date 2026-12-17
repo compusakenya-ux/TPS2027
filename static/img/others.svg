@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <circle cx="60" cy="60" r="56" fill="#1e293b" stroke="#64748b" stroke-width="5"/>
+  <circle cx="44" cy="48" r="12" fill="#94a3b8"/>
+  <circle cx="76" cy="48" r="12" fill="#94a3b8"/>
+  <circle cx="60" cy="43" r="15" fill="#cbd5e1"/>
+  <path d="M26 96 C28 76 42 68 60 68 C78 68 92 76 94 96 Z" fill="#475569"/>
+  <rect x="26" y="92" width="68" height="18" rx="9" fill="#64748b"/>
+  <text x="60" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9" font-weight="800" fill="#ffffff">OTHERS</text>
+</svg>

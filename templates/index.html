@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Decision 2027 — Elections Control HQ</title>
+    <meta name="description" content="Decision 2027 — Elections Control HQ. Live Voting & Counting Command Center across 47 Counties, 290 Constituencies, and 50,000+ IEBC Polling Stations." />
+
+    <!-- External Visualization Libraries: Leaflet, Chart.js, Three.js, FontAwesome -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="/static/css/hq.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+
+    <!-- Top Kenya National Tricolor Bar -->
+    <div class="flag-strip"></div>
+
+    <!-- Main Sticky Command Header -->
+    <header class="header">
+        <div class="header-inner">
+            <!-- Brand Emblem & Title -->
+            <div class="brand-box">
+                <div class="brand-emblem">
+                    <img src="/static/img/kenya-emblem.svg" alt="Kenya Emblem" />
+                </div>
+                <div>
+                    <div class="brand-title">
+                        DECISION 2027
+                        <span class="brand-badge">OFFICIAL HQ</span>
+                    </div>
+                    <div class="brand-subtitle">Elections Control HQ • August 10, 2027</div>
+                </div>
+            </div>
+
+            <!-- PRIMARY UX FEATURE: Header Mode Switcher -->
+            <div class="mode-switcher" role="tablist" aria-label="Operational Mode">
+                <button type="button" class="mode-btn active voting-active" id="btn-mode-voting" data-mode="voting">
+                    <i class="fa fa-fingerprint"></i>
+                    <span>VOTING MODE</span>
+                </button>
+                <button type="button" class="mode-btn" id="btn-mode-counting" data-mode="counting">
+                    <i class="fa fa-tower-broadcast"></i>
+                    <span>TRANSMISSION / COUNTING MODE</span>
+                </button>
+            </div>
+
+            <!-- Live Clock, Countdown, Simulation & RBAC User Pill -->
+            <div class="header-actions">
+                <div class="live-tag" title="Live Telemetry Stream">
+                    <div class="pulse-dot"></div>
+                    <span id="live-mode-tag">VOTING LIVE</span>
+                </div>
+
+                <div class="countdown-pill" title="Official IEBC Election Day: Tuesday, August 10, 2027">
+                    <i class="fa fa-clock" style="color: var(--gold);"></i>
+                    <span id="election-countdown">Aug 10, 2027</span>
+                </div>
+
+                <!-- Simulation Engine Controls (NCA Only) -->
+                <div class="sim-btn-group" id="sim-controls-group" data-perm="user_management:manage" style="display: none;" title="Live Simulation Engine Controls (NCA Only)">
+                    <button type="button" class="sim-btn" id="btn-sim-pause" title="Pause Simulation"><i class="fa fa-pause"></i></button>
+                    <button type="button" class="sim-btn active" id="btn-sim-play" title="Start / Resume Simulation"><i class="fa fa-play"></i></button>
+                    <button type="button" class="sim-btn" id="btn-sim-speed" title="Toggle 3x Speed">3x</button>
+                    <button type="button" class="sim-btn" id="btn-sim-trigger" title="Trigger Live Batch"><i class="fa fa-bolt"></i> Trigger</button>
+                    <button type="button" class="sim-btn" id="btn-sim-reset" style="color: #f87171;" title="Reset Simulation"><i class="fa fa-rotate-right"></i></button>
+                </div>
+
+                <!-- NCA-ONLY RBAC Admin Button -->
+                <button type="button" class="btn-outline-gold" id="btn-nca-admin" data-perm="manage_users" style="display: none;">
+                    <i class="fa fa-users-gear"></i> RBAC Admin
+                </button>
+
+                <!-- Authenticated RBAC User Pill -->
+                <div class="auth-card" id="user-profile">
+                    <div class="auth-avatar" id="user-avatar">--</div>
+                    <div class="auth-info">
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <span class="auth-name" id="user-name">Loading...</span>
+                            <span class="role-badge" id="user-role-badge">---</span>
+                        </div>
+                        <span class="auth-scope" id="user-scope-label">Verifying session...</span>
+                    </div>
+                    <button type="button" class="btn-logout" id="btn-logout" title="Sign Out">
+                        <i class="fa fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Command Center Workspace -->
+    <main class="container">
+
+        <!-- National Compliance & Telemetry Banner -->
+        <div class="decision-banner">
+            <div class="banner-highlight">
+                <span class="badge-50k" id="banner-stations-badge">50,000+ STATIONS</span>
+                <span class="badge-date"><i class="fa fa-calendar-check"></i> August 10, 2027</span>
+                <span class="badge-cap"><i class="fa fa-users"></i> 27,000,000 Registered Cap</span>
+                <span class="badge-cap" style="border-color: rgba(255, 215, 0, 0.4); color: var(--gold); background: rgba(255, 215, 0, 0.1);">
+                    <i class="fa fa-scale-balanced"></i> Max 700 / Station
+                </span>
+                <span id="banner-mode-summary" style="color: #e2e8f0;">
+                    <strong>Voting Mode Active:</strong> Monitoring KIEMS biometric verification &amp; hourly turnout across 47 Counties.
+                </span>
+            </div>
+            <div style="font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.9rem;">
+                <span><i class="fa fa-database" style="color: var(--emerald);"></i> 47 Counties • 290 Constituencies</span>
+                <span id="clock-display" style="font-family: monospace; color: var(--gold); font-weight: 700;">--:--:-- EAT</span>
+            </div>
+        </div>
+
+        <!-- COUNTING MODE ONLY: Single-Select 5-Seat Elective Switcher + Jurisdiction Filter -->
+        <section class="seat-bar" id="counting-seat-bar" style="display: none;">
+            <div class="seat-switcher" role="radiogroup" aria-label="Elective Seat">
+                <span style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-right: 0.35rem;">
+                    Elective Seat:
+                </span>
+                <button type="button" class="seat-btn active" data-seat="presidential">
+                    <i class="fa fa-crown"></i> Presidential
+                </button>
+                <button type="button" class="seat-btn" data-seat="governor">
+                    <i class="fa fa-landmark"></i> Governor
+                </button>
+                <button type="button" class="seat-btn" data-seat="women_rep">
+                    <i class="fa fa-venus"></i> County Women Rep
+                </button>
+                <button type="button" class="seat-btn" data-seat="senator">
+                    <i class="fa fa-building-columns"></i> Senator
+                </button>
+                <button type="button" class="seat-btn" data-seat="mp">
+                    <i class="fa fa-gavel"></i> MP
+                </button>
+            </div>
+
+            <div class="seat-scope-filters" id="seat-scope-filters">
+                <select id="seat-county-select" class="form-control" style="display: none; min-width: 195px;" aria-label="Filter Race by County">
+                    <option value="">All 47 Counties (National)</option>
+                </select>
+                <select id="seat-constituency-select" class="form-control" style="display: none; min-width: 210px;" aria-label="Filter Race by Constituency">
+                    <option value="">Select Constituency (290)...</option>
+                </select>
+                <span class="status-pill status-uploaded" id="seat-form-badge">Form 34A</span>
+            </div>
+        </section>
+
+        <!-- 4 HERO METRICS CARDS (Dynamically adapts to Voting Mode vs Counting Mode) -->
+        <section class="stats-grid">
+            <!-- Hero Card 1: Race Leader (Image & Party) -->
+            <div class="stat-card" style="--accent-color: var(--gold);">
+                <div class="stat-header">
+                    <span class="stat-title" id="hero-leader-title">Race Leader</span>
+                    <i class="fa fa-award stat-icon" style="color: var(--gold);"></i>
+                </div>
+                <div class="leader-card">
+                    <div class="leader-avatar">
+                        <img id="hero-leader-avatar" src="/static/img/ruto-uda.svg" alt="Race Leader" />
+                    </div>
+                    <div class="leader-details">
+                        <div class="leader-name" id="hero-leader-name">Awaiting Live Tally...</div>
+                        <div style="display: flex; align-items: center; gap: 0.45rem;">
+                            <span class="party-chip uda" id="hero-leader-party">UDA</span>
+                            <span style="font-size: 0.86rem; font-weight: 800;" id="hero-leader-pct">0.0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress-slim">
+                    <div class="progress-slim-fill" id="hero-leader-progress" style="width: 0%; background: var(--gold);"></div>
+                </div>
+                <div class="stat-sub">
+                    <span id="hero-leader-votes">0 votes</span>
+                    <span id="hero-threshold-badge" style="color: var(--emerald); font-weight: 700;">Art. 138: Pending</span>
+                </div>
+            </div>
+
+            <!-- Hero Card 2: Stations Opened / Closed (Voting) OR Stations Transmitted / Verified (Counting) -->
+            <div class="stat-card" style="--accent-color: var(--blue);">
+                <div class="stat-header">
+                    <span class="stat-title" id="hero-stations-title">Stations Opened / Closed</span>
+                    <i class="fa fa-school stat-icon" style="color: #60a5fa;"></i>
+                </div>
+                <div class="stat-value">
+                    <span id="hero-stations-primary">0</span>
+                    <span style="font-size: 1rem; color: var(--text-muted);" id="hero-stations-total">/ 50,000+</span>
+                </div>
+                <div class="progress-slim">
+                    <div class="progress-slim-fill" id="hero-stations-progress" style="width: 0%; background: var(--blue);"></div>
+                </div>
+                <div class="stat-sub">
+                    <span id="hero-stations-sub-left">0 closed • 0 pending</span>
+                    <span id="hero-stations-sub-right" style="color: #93c5fd; font-weight: 700;">0.0%</span>
+                </div>
+            </div>
+
+            <!-- Hero Card 3: Total Ballots Cast & Total Votes Cast (% of 27M Registered) -->
+            <div class="stat-card" style="--accent-color: var(--emerald);">
+                <div class="stat-header">
+                    <span class="stat-title">Total Ballots &amp; Votes Cast</span>
+                    <i class="fa fa-check-to-slot stat-icon" style="color: #34d399;"></i>
+                </div>
+                <div class="stat-value" id="hero-ballots-total">0</div>
+                <div class="progress-slim">
+                    <div class="progress-slim-fill" id="hero-turnout-progress" style="width: 0%; background: var(--emerald);"></div>
+                </div>
+                <div class="stat-sub">
+                    <span id="hero-turnout-pct">0.0% of 27M Registered</span>
+                    <span id="hero-registered-label">27,000,000 Cap</span>
+                </div>
+            </div>
+
+            <!-- Hero Card 4: Biometric (KIEMS) vs Manual Identified (Voting) OR Statutory Forms Verified (Counting) -->
+            <div class="stat-card" style="--accent-color: var(--violet);">
+                <div class="stat-header">
+                    <span class="stat-title" id="hero-fourth-title">Biometric (KIEMS) vs Manual ID</span>
+                    <i class="fa fa-fingerprint stat-icon" id="hero-fourth-icon" style="color: #a78bfa;"></i>
+                </div>
+                <div class="stat-value" id="hero-fourth-value">0% <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600;">KIEMS</span></div>
+                <div class="progress-slim">
+                    <div class="progress-dual-bio" id="hero-bio-bar" style="width: 0%;"></div>
+                    <div class="progress-dual-manual" id="hero-manual-bar" style="width: 0%;"></div>
+                </div>
+                <div class="stat-sub">
+                    <span id="hero-fourth-left" style="color: #34d399;">Biometric: 0</span>
+                    <span id="hero-fourth-right" style="color: #fbbf24;">Manual: 0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="tabs-nav" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="tab-map">
+                <i class="fa fa-earth-africa"></i>
+                <span id="tab-map-label">Live Map, 3D Telemetry &amp; Hourly Turnout</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-stations">
+                <i class="fa fa-building-columns"></i>
+                <span>Polling Stations Explorer (50,000+)</span>
+            </button>
+            <button type="button" class="tab-btn counting-only-tab" data-tab="tab-stream" style="display: none;">
+                <i class="fa fa-satellite-dish"></i>
+                <span>Live Stream Feed</span>
+            </button>
+            <button type="button" class="tab-btn counting-only-tab" data-tab="tab-portal" style="display: none;">
+                <i class="fa fa-file-signature"></i>
+                <span>Votes Count &amp; Statutory Forms Portal</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-chat">
+                <i class="fa fa-robot" style="color: var(--gold);"></i>
+                <span>Live Stream AI Analytic</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-audit">
+                <i class="fa fa-shield-halved" style="color: var(--emerald);"></i>
+                <span>Audit Trail &amp; PDF</span>
+            </button>
+        </nav>
+
+        <!-- =================================================================
+             TAB 1: VISUAL LIVE KENYA MAP + THREE.JS 3D VIEW + SIDE ANALYTICS
+             ================================================================= -->
+        <section id="tab-map" class="tab-pane active">
+            <div class="grid-2-1">
+                <!-- Left: Dual 2D Interactive Map & Three.js 3D Command View -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <i class="fa fa-map-location-dot" style="color: var(--gold);"></i>
+                            <span id="map-panel-title">Live Kenya County Telemetry Map</span>
+                            <span class="gmaps-badge" id="gmaps-status-badge"><i class="fa fa-layer-group"></i> GIS Loading</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <!-- Seamless 2D Map / Three.js 3D Command View Toggle -->
+                            <div class="map-view-toggle">
+                                <button type="button" class="map-toggle-btn active" id="btn-view-2d">
+                                    <i class="fa fa-map"></i> 2D Map
+                                </button>
+                                <button type="button" class="map-toggle-btn" id="btn-view-3d">
+                                    <i class="fa fa-cube"></i> 3D Three.js
+                                </button>
+                            </div>
+                            <select id="map-county-jump" class="form-control" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">
+                                <option value="">Jump to County (47)...</option>
+                            </select>
+                            <button type="button" class="sim-btn" id="btn-map-recenter" title="Recenter Kenya">
+                                <i class="fa fa-crosshairs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dual Map / 3D Viewport Stage -->
+                    <div class="map-stage-wrapper">
+                        <div id="kenyaMap"></div>
+                        <div id="kenya3DContainer">
+                            <div id="kenya3DCanvasHost" style="width: 100%; height: 100%;"></div>
+                            <div class="hud-3d-overlay">
+                                <div class="hud-3d-chip">
+                                    <i class="fa fa-cube" style="color: var(--gold);"></i>
+                                    <span id="hud-3d-mode-label">3D Kenya Command Telemetry • 47 County Pillars</span>
+                                </div>
+                                <div class="hud-3d-chip" style="font-size: 0.68rem; color: var(--text-muted);">
+                                    <i class="fa fa-hand-pointer"></i> Drag to orbit • Scroll to zoom • Hover pillar for stats • Click to inspect
+                                </div>
+                            </div>
+                            <div class="hud-3d-controls">
+                                <button type="button" id="btn-3d-autorotate"><i class="fa fa-rotate"></i> Orbit: ON</button>
+                                <button type="button" id="btn-3d-nairobi"><i class="fa fa-tower-broadcast"></i> Bomas / Nairobi</button>
+                                <button type="button" id="btn-3d-reset"><i class="fa fa-crosshairs"></i> Reset</button>
+                            </div>
+                            <div id="tooltip-3d" class="tooltip-3d"></div>
+                        </div>
+                    </div>
+
+                    <!-- Mode-Dynamic Legend -->
+                    <div id="map-legend-voting" style="display: flex; gap: 1.25rem; justify-content: center; margin-top: 0.9rem; flex-wrap: wrap; font-size: 0.8rem;">
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #10b981;"></span> <strong>Biometric (KIEMS)</strong></span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #f59e0b;"></span> <strong>Manual Identification</strong></span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #06b6d4;"></span> <strong>Active Turnout Stream</strong></span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: #FFD700;"></span> <strong>Bomas of Kenya Beacon</strong></span>
+                    </div>
+                    <div id="map-legend-counting" style="display: none; gap: 1.25rem; justify-content: center; margin-top: 0.9rem; flex-wrap: wrap; font-size: 0.8rem;">
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: var(--uda);"></span> <strong>UDA / Leading Gold</strong></span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: var(--llm);"></span> <strong>LLM / Royal Blue</strong></span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: var(--odm);"></span> <strong>ODM / Regional Coalition</strong></span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem;"><span style="width: 12px; height: 12px; border-radius: 3px; background: var(--others);"></span> <strong>Others</strong></span>
+                    </div>
+                </div>
+
+                <!-- Right: Voting Mode Hourly Turnout Curve OR Counting Mode Candidate Profiles & Chart -->
+                <div class="panel">
+                    <!-- VOTING MODE SIDE PANEL -->
+                    <div id="side-voting-panel">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <i class="fa fa-chart-area" style="color: var(--emerald);"></i>
+                                <span>Hourly Turnout (06:00–17:00 EAT)</span>
+                            </div>
+                            <button type="button" class="btn-emerald" id="btn-open-voting-modal-quick" data-perm="voting_record_post" style="padding: 0.35rem 0.72rem; font-size: 0.76rem;">
+                                <i class="fa fa-plus"></i> Log Hour
+                            </button>
+                        </div>
+
+                        <div style="height: 260px; position: relative;">
+                            <canvas id="hourlyTurnoutChart"></canvas>
+                        </div>
+
+                        <!-- Biometric vs Manual Breakdown Box -->
+                        <div style="margin-top: 1.15rem; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-glass); border-radius: 10px; padding: 0.95rem;">
+                            <div style="font-size: 0.82rem; font-weight: 700; margin-bottom: 0.6rem; display: flex; justify-content: space-between;">
+                                <span><i class="fa fa-fingerprint" style="color: var(--emerald);"></i> KIEMS Identification Split</span>
+                                <span id="side-bio-ratio" style="color: #34d399;">0.0% Biometric</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; font-size: 0.8rem;">
+                                <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; padding: 0.65rem;">
+                                    <div style="color: #34d399; font-size: 0.7rem; font-weight: 700;">BIOMETRIC IDENTIFIED</div>
+                                    <div style="font-size: 1.2rem; font-weight: 800; margin-top: 2px;" id="side-bio-count">0</div>
+                                </div>
+                                <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 8px; padding: 0.65rem;">
+                                    <div style="color: #fbbf24; font-size: 0.7rem; font-weight: 700;">MANUALLY IDENTIFIED</div>
+                                    <div style="font-size: 1.2rem; font-weight: 800; margin-top: 2px;" id="side-manual-count">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Hourly Updates List -->
+                        <div style="margin-top: 1.1rem;">
+                            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.55rem;">
+                                Latest Hourly Station Updates
+                            </div>
+                            <div id="recent-voting-records-mini" style="display: flex; flex-direction: column; gap: 0.45rem; max-height: 175px; overflow-y: auto;">
+                                <div style="font-size: 0.8rem; color: var(--text-muted);">Loading hourly records...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COUNTING MODE SIDE PANEL -->
+                    <div id="side-counting-panel" style="display: none;">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                <i class="fa fa-chart-column" style="color: var(--gold);"></i>
+                                <span id="counting-chart-title">Presidential Vote Distribution</span>
+                            </div>
+                        </div>
+
+                        <div style="height: 225px; position: relative;">
+                            <canvas id="seatDistributionChart"></canvas>
+                        </div>
+
+                        <!-- 3 Pre-loaded Candidate Profile Cards -->
+                        <div id="candidates-list" style="margin-top: 1.15rem; display: flex; flex-direction: column; gap: 0.65rem;">
+                            <div style="font-size: 0.82rem; color: var(--text-muted);">Loading candidate profiles...</div>
+                        </div>
+
+                        <!-- Constitutional Article 138 Box (Shown for Presidential) -->
+                        <div id="article-138-box" style="margin-top: 1.15rem; background: rgba(255, 215, 0, 0.05); border: 1px solid rgba(255, 215, 0, 0.22); border-radius: 10px; padding: 0.9rem;">
+                            <div style="font-size: 0.82rem; font-weight: 800; color: var(--gold); margin-bottom: 0.3rem;">
+                                <i class="fa fa-scale-balanced"></i> Constitution Article 138(4) Tracker
+                            </div>
+                            <div id="article-138-status" style="font-size: 0.78rem; color: #e2e8f0; line-height: 1.45;">
+                                Candidate must achieve <strong>50% + 1</strong> nationally AND at least <strong>25% in at least 24 of 47 counties</strong>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 2: POLLING STATIONS EXPLORER (47 -> 290 -> 50,000+ STATIONS)
+             ================================================================= -->
+        <section id="tab-stations" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="panel-title">
+                            <i class="fa fa-building-columns" style="color: var(--gold);"></i>
+                            <span>Polling Stations Explorer &amp; Hourly Updates</span>
+                        </div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                            Real IEBC Polling Stations • Cascading 47 Counties → 290 Constituencies • Enforced Max 700 Voters / Station
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 0.55rem; flex-wrap: wrap; align-items: center;">
+                        <button type="button" class="btn-emerald" id="btn-open-voting-modal" data-perm="voting_record_post">
+                            <i class="fa fa-plus-circle"></i> Submit Voting Record (PA)
+                        </button>
+                        <input type="text" id="station-search" class="form-control" placeholder="Search actual station name or code..." style="min-width: 220px;" />
+                        <select id="station-county-filter" class="form-control">
+                            <option value="">All 47 Counties</option>
+                        </select>
+                        <select id="station-constituency-filter" class="form-control">
+                            <option value="">All 290 Constituencies</option>
+                        </select>
+                        <select id="station-status-filter" class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="uploaded">Uploaded</option>
+                            <option value="verified">Verified</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Station Code</th>
+                                <th>Actual Polling Station Name</th>
+                                <th>County / Constituency</th>
+                                <th>Coordinates</th>
+                                <th>Registered (≤700)</th>
+                                <th>Voting Status</th>
+                                <th>Tally Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stations-table-body">
+                            <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading 50,000+ polling stations...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem; flex-wrap: wrap; gap: 0.75rem;">
+                    <span style="font-size: 0.82rem; color: var(--text-muted);" id="pagination-info">Showing 0 stations</span>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button type="button" class="sim-btn" id="btn-prev-page"><i class="fa fa-chevron-left"></i> Previous</button>
+                        <button type="button" class="sim-btn" id="btn-next-page">Next <i class="fa fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voting Mode Hourly Records Ledger (RBAC PUT for PA/CPA1, DELETE for NCA) -->
+            <div class="panel" id="voting-records-ledger-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="fa fa-clock-rotate-left" style="color: var(--emerald);"></i>
+                        <span>Hourly Voting Records Ledger (06:00–17:00 EAT)</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <select id="voting-hour-filter" class="form-control" style="font-size: 0.8rem;">
+                            <option value="">All Hours (06:00–17:00)</option>
+                            <option value="6">06:00 EAT</option><option value="7">07:00 EAT</option>
+                            <option value="8">08:00 EAT</option><option value="9">09:00 EAT</option>
+                            <option value="10">10:00 EAT</option><option value="11">11:00 EAT</option>
+                            <option value="12">12:00 EAT</option><option value="13">13:00 EAT</option>
+                            <option value="14">14:00 EAT</option><option value="15">15:00 EAT</option>
+                            <option value="16">16:00 EAT</option><option value="17">17:00 EAT</option>
+                        </select>
+                        <button type="button" class="sim-btn" id="btn-refresh-voting-records"><i class="fa fa-arrows-rotate"></i> Refresh</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hour (EAT)</th>
+                                <th>Station</th>
+                                <th>Status</th>
+                                <th>Biometric (KIEMS)</th>
+                                <th>Manual ID</th>
+                                <th>Total Voted</th>
+                                <th>Submitted</th>
+                                <th>RBAC Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="voting-records-tbody">
+                            <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No hourly voting records yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 3 (COUNTING MODE): LIVE STREAM FEED
+             ================================================================= -->
+        <section id="tab-stream" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i class="fa fa-satellite-dish" style="color: #60a5fa;"></i>
+                        <span id="stream-panel-title">Real-Time Transmitted Tallies Stream</span>
+                    </div>
+                    <button type="button" class="sim-btn" id="btn-refresh-stream"><i class="fa fa-arrows-rotate"></i> Refresh Feed</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Transmitted (EAT)</th>
+                                <th>Station Code</th>
+                                <th>Polling Station</th>
+                                <th>County</th>
+                                <th>Seat / Form</th>
+                                <th>Total Cast</th>
+                                <th>Leading Candidate</th>
+                                <th>Digital Signature</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stream-table-body">
+                            <tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 2rem;">Awaiting transmitted tallies...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 4 (COUNTING MODE): VOTES COUNT & STATUTORY FORM IMAGE PORTAL
+             ================================================================= -->
+        <section id="tab-portal" class="tab-pane">
+            <div class="grid-1-1">
+                <!-- Left: Votes Count Entry & Statutory Form Upload -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <i class="fa fa-file-signature" style="color: var(--gold);"></i>
+                            <span>Votes Count &amp; Statutory Form Portal</span>
+                        </div>
+                        <span class="status-pill status-uploaded" id="portal-form-type-pill">Form 34A</span>
+                    </div>
+
+                    <div id="portal-rbac-readonly-notice" style="display: none; margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; font-size: 0.82rem;">
+                        <i class="fa fa-lock"></i> Your designation has read-only access to tally submission, image uploads, and transmission (restricted to <strong>PA</strong> and <strong>CPA1</strong>).
+                    </div>
+
+                    <form id="tally-submit-form">
+                        <input type="hidden" id="tally-edit-id" value="" />
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.9rem;">
+                            <div>
+                                <label class="form-label" for="tally-seat-select">Elective Seat</label>
+                                <select id="tally-seat-select" class="form-control" style="width: 100%;" required>
+                                    <option value="presidential">Presidential (Form 34A)</option>
+                                    <option value="governor">Governor (Form 37A)</option>
+                                    <option value="women_rep">County Women Rep (Form 36A)</option>
+                                    <option value="senator">Senator (Form 38A)</option>
+                                    <option value="mp">Member of Parliament (Form 35A)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="tally-station-search">Find Polling Station</label>
+                                <input type="text" id="tally-station-search" class="form-control" style="width: 100%;" placeholder="Filter station list..." />
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 0.9rem;">
+                            <label class="form-label" for="tally-station-select">Target Polling Station (Max 700 Registered)</label>
+                            <select id="tally-station-select" class="form-control" style="width: 100%;" required>
+                                <option value="">Select a polling station...</option>
+                            </select>
+                        </div>
+
+                        <!-- Live 700 / Registered Cap Meter -->
+                        <div class="cap-meter" id="tally-cap-meter">
+                            Total votes entered: <strong id="tally-sum-display">0</strong> / <strong id="tally-max-display">700</strong> max allowed
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.9rem;">
+                            <div>
+                                <label class="form-label" id="tally-c1-label" for="tally-c1-votes">Candidate 1 Votes</label>
+                                <input type="number" id="tally-c1-votes" class="form-control" style="width: 100%;" min="0" max="700" value="0" required />
+                            </div>
+                            <div>
+                                <label class="form-label" id="tally-c2-label" for="tally-c2-votes">Candidate 2 Votes</label>
+                                <input type="number" id="tally-c2-votes" class="form-control" style="width: 100%;" min="0" max="700" value="0" required />
+                            </div>
+                            <div>
+                                <label class="form-label" id="tally-c3-label" for="tally-c3-votes">Others Votes</label>
+                                <input type="number" id="tally-c3-votes" class="form-control" style="width: 100%;" min="0" max="700" value="0" required />
+                            </div>
+                            <div>
+                                <label class="form-label" for="tally-rejected-votes">Rejected / Spoilt Ballots</label>
+                                <input type="number" id="tally-rejected-votes" class="form-control" style="width: 100%;" min="0" max="700" value="0" required />
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+                            <button type="submit" class="btn-action" id="btn-save-tally" data-perm="votes_count_post" data-perm-mode="disable" style="flex: 1;">
+                                <i class="fa fa-floppy-disk"></i> Save Votes Count (Draft)
+                            </button>
+                            <button type="button" class="sim-btn" id="btn-reset-tally-form" style="border: 1px solid var(--border-glass);">Clear</button>
+                        </div>
+                    </form>
+
+                    <!-- Statutory Form Image Upload (PA, CPA1 only) -->
+                    <div style="border-top: 1px solid var(--border-glass); padding-top: 1rem;">
+                        <div style="font-size: 0.84rem; font-weight: 700; margin-bottom: 0.6rem;">
+                            <i class="fa fa-cloud-arrow-up" style="color: var(--gold);"></i> Statutory Form Image Upload (PNG / JPEG / WEBP / PDF, max 5MB)
+                        </div>
+                        <form id="form-upload-form" class="upload-box">
+                            <input type="file" id="statutory-form-file" accept=".png,.jpg,.jpeg,.webp,.pdf" class="form-control" style="width: 100%; margin-bottom: 0.7rem;" />
+                            <button type="submit" class="btn-outline-gold" id="btn-upload-form" data-perm="form_image_upload" data-perm-mode="disable" style="width: 100%; justify-content: center;">
+                                <i class="fa fa-upload"></i> Upload Statutory Form Image
+                            </button>
+                        </form>
+                        <div id="uploaded-forms-list" style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.45rem;"></div>
+                    </div>
+                </div>
+
+                <!-- Right: Digital Twin Preview & Tallies Management Table -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <i class="fa fa-file-lines" style="color: #60a5fa;"></i>
+                            <span>Statutory Form Digital Twin &amp; Transmission Queue</span>
+                        </div>
+                        <span class="status-pill status-draft" id="twin-status-pill">DRAFT / UNTRANSMITTED</span>
+                    </div>
+
+                    <div class="statutory-twin" style="margin-bottom: 1.2rem;">
+                        <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 0.45rem; margin-bottom: 0.75rem;">
+                            <strong style="font-size: 0.95rem;">REPUBLIC OF KENYA — IEBC</strong>
+                            <div id="twin-form-header" style="font-size: 0.72rem; font-weight: 700;">PRESIDENTIAL ELECTION RESULTS AT POLLING STATION (FORM 34A)</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-bottom: 0.7rem; font-size: 0.74rem;">
+                            <div><strong>STATION:</strong> <span id="twin-station-code">--</span></div>
+                            <div><strong>REGISTERED:</strong> <span id="twin-registered">--</span></div>
+                            <div><strong>TOTAL CAST:</strong> <span id="twin-total-cast">0</span></div>
+                            <div><strong>REJECTED:</strong> <span id="twin-rejected">0</span></div>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>CANDIDATE</th><th style="text-align: right;">VOTES</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td id="twin-c1-name">Candidate 1</td><td style="text-align: right;" id="twin-c1-votes">0</td></tr>
+                                <tr><td id="twin-c2-name">Candidate 2</td><td style="text-align: right;" id="twin-c2-votes">0</td></tr>
+                                <tr><td id="twin-c3-name">Others</td><td style="text-align: right;" id="twin-c3-votes">0</td></tr>
+                            </tbody>
+                        </table>
+                        <div style="border-top: 1px dashed #111827; padding-top: 0.45rem; margin-top: 0.55rem; font-size: 0.72rem;">
+                            <div><strong>SIGNATURE:</strong> <span id="twin-signature">PENDING TRANSMISSION</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Station Tallies Queue (Transmit to Display, Edit, Delete) -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                        <strong style="font-size: 0.85rem;">Recorded Tallies (Untransmitted &amp; Transmitted)</strong>
+                        <button type="button" class="sim-btn" id="btn-refresh-tallies"><i class="fa fa-arrows-rotate"></i></button>
+                    </div>
+                    <div class="table-responsive" style="max-height: 310px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Station</th>
+                                    <th>Seat</th>
+                                    <th>Cast</th>
+                                    <th>Status</th>
+                                    <th>RBAC Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tallies-queue-tbody">
+                                <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.25rem;">Loading tallies...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 5: LIVE STREAM AI ANALYTIC (GEMINI AI ELECTORAL ANALYST)
+             ================================================================= -->
+        <section id="tab-chat" class="tab-pane">
+            <div class="panel" style="padding: 0; overflow: hidden;">
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div class="message-avatar" style="background: linear-gradient(135deg, #FFD700, #F59E0B); color: #090a16;">
+                                <i class="fa fa-robot"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 800; font-size: 1rem;">Decision 2027 AI Electoral Analyst</div>
+                                <div style="font-size: 0.74rem; color: var(--text-muted);" id="chat-context-badge">
+                                    Gemini Live Stream Grounding • Mode: Voting • 50,000+ Polling Stations
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="sim-btn" id="btn-chat-clear" title="Clear Conversation">
+                            <i class="fa fa-trash-can"></i> Reset
+                        </button>
+                    </div>
+
+                    <div class="chat-messages" id="chat-messages-container"></div>
+
+                    <div class="chat-input-area">
+                        <div class="prompt-pills" id="chat-prompt-pills">
+                            <button type="button" class="prompt-pill" data-prompt="Summarize live national turnout against the 27,000,000 voter cap and Biometric vs Manual identification ratio.">📊 Turnout &amp; KIEMS Check</button>
+                            <button type="button" class="prompt-pill" data-prompt="Evaluate the Presidential race under Article 138(4): 50%+1 threshold and 25% in 24 of 47 counties.">⚖️ Article 138(4) Math</button>
+                            <button type="button" class="prompt-pill" data-prompt="Identify counties with highest manual identification rates or polling station opening delays.">🔍 Anomaly Radar</button>
+                            <button type="button" class="prompt-pill" data-prompt="Compare the current Governor, Senator, Women Rep, and MP transmission progress across Kenya.">🗺️ Multi-Seat Overview</button>
+                        </div>
+                        <form id="chat-form" style="display: flex; gap: 0.65rem;">
+                            <input type="text" id="chat-user-input" class="form-control" style="flex: 1;" placeholder="Ask the AI Analyst about live voting telemetry, hourly turnout, or seat tallies..." autocomplete="off" />
+                            <button type="submit" class="btn-action" id="btn-chat-send">
+                                <i class="fa fa-paper-plane"></i> Ask Analyst
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             TAB 6: AUDIT TRAIL & OFFICIAL PDF EXPORT (RBAC: CPA2 & NCA ONLY)
+             ================================================================= -->
+        <section id="tab-audit" class="tab-pane">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="panel-title">
+                            <i class="fa fa-shield-halved" style="color: var(--emerald);"></i>
+                            <span>Immutable SHA-256 Hash-Chained Audit Trail</span>
+                        </div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                            Strictly restricted to <strong>CPA2</strong> (County Party Agent) and <strong>NCA</strong> (National Centre Admin).
+                        </div>
+                    </div>
+                    <div id="audit-actions-bar" style="display: flex; gap: 0.55rem; align-items: center;">
+                        <button type="button" class="sim-btn" id="btn-refresh-audit"><i class="fa fa-arrows-rotate"></i> Refresh</button>
+                        <button type="button" class="btn-action" id="btn-export-audit-pdf" data-perm="audit_trail_pdf">
+                            <i class="fa fa-file-pdf"></i> Print / Export PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Locked Notice for PA / CPA1 -->
+                <div id="audit-locked-notice" class="rbac-locked-card" style="display: none;">
+                    <i class="fa fa-lock"></i>
+                    <h3 style="color: #fff; margin-bottom: 0.4rem;">Audit Trail Access Restricted</h3>
+                    <p style="font-size: 0.86rem; max-width: 520px; margin: 0 auto;">
+                        Under Decision 2027 RBAC policy, viewing the immutable audit log and exporting official PDF reports is authorized exclusively for <strong>CPA2</strong> and <strong>NCA</strong> designations.
+                    </p>
+                </div>
+
+                <!-- Authorized Audit Table -->
+                <div id="audit-authorized-content" class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp (EAT)</th>
+                                <th>Actor &amp; Role</th>
+                                <th>Action</th>
+                                <th>Resource / Station</th>
+                                <th>Details</th>
+                                <th>SHA-256 Hash</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-table-body">
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading audit trail...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         MODAL 1: SUBMIT / EDIT VOTING RECORD (HOURLY INCREMENT + KIEMS/MANUAL)
+         ===================================================================== -->
+    <div id="voting-record-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 800;" id="voting-modal-title">
+                    <i class="fa fa-fingerprint" style="color: var(--emerald);"></i> Submit Hourly Voting Record
+                </h3>
+                <button type="button" class="sim-btn" data-close-modal="voting-record-modal">&times;</button>
+            </div>
+
+            <form id="voting-record-form">
+                <input type="hidden" id="vr-edit-id" value="" />
+
+                <div style="margin-bottom: 0.9rem;">
+                    <label class="form-label" for="vr-station-select">Polling Station (Max 700 Registered)</label>
+                    <select id="vr-station-select" class="form-control" style="width: 100%;" required>
+                        <option value="">Select polling station...</option>
+                    </select>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.9rem;">
+                    <div>
+                        <label class="form-label" for="vr-hour-slot">Hour Slot (EAT)</label>
+                        <select id="vr-hour-slot" class="form-control" style="width: 100%;" required>
+                            <option value="6">06:00 EAT (Opening)</option>
+                            <option value="7">07:00 EAT</option>
+                            <option value="8">08:00 EAT</option>
+                            <option value="9">09:00 EAT</option>
+                            <option value="10">10:00 EAT</option>
+                            <option value="11">11:00 EAT</option>
+                            <option value="12">12:00 EAT (Midday)</option>
+                            <option value="13">13:00 EAT</option>
+                            <option value="14">14:00 EAT</option>
+                            <option value="15">15:00 EAT</option>
+                            <option value="16">16:00 EAT</option>
+                            <option value="17">17:00 EAT (Closing)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="vr-station-status">Station Status</label>
+                        <select id="vr-station-status" class="form-control" style="width: 100%;" required>
+                            <option value="open">Open (Voting Active)</option>
+                            <option value="closed">Closed (Polls Closed)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.9rem;">
+                    <div>
+                        <label class="form-label" for="vr-biometric">Biometric Identified (KIEMS)</label>
+                        <input type="number" id="vr-biometric" class="form-control" style="width: 100%;" min="0" max="700" value="0" required />
+                    </div>
+                    <div>
+                        <label class="form-label" for="vr-manual">Manually Identified (Backup)</label>
+                        <input type="number" id="vr-manual" class="form-control" style="width: 100%;" min="0" max="700" value="0" required />
+                    </div>
+                </div>
+
+                <div class="cap-meter" id="vr-cap-meter">
+                    Hour Total: <strong id="vr-total-display">0</strong> / Station Cap: <strong id="vr-max-display">700</strong> (IEBC Hard Cap ≤ 700)
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                    <button type="button" class="sim-btn" data-close-modal="voting-record-modal">Cancel</button>
+                    <button type="submit" class="btn-emerald" id="btn-vr-submit">
+                        <i class="fa fa-check"></i> Save Voting Record
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: STATION INSPECTION MODAL (COORDS, CAP <=700, TALLIES, FORMS)
+         ===================================================================== -->
+    <div id="station-inspect-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-box modal-lg">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 800;" id="inspect-modal-title">Polling Station Inspector</h3>
+                <button type="button" class="sim-btn" data-close-modal="station-inspect-modal">&times;</button>
+            </div>
+            <div id="inspect-modal-body" style="font-size: 0.86rem; line-height: 1.55;">Loading station details...</div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 1.25rem;">
+                <button type="button" class="sim-btn" data-close-modal="station-inspect-modal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: NCA RBAC ADMIN — USER & DESIGNATION ALLOCATION (NCA ONLY)
+         ===================================================================== -->
+    <div id="rbac-admin-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-box modal-lg">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 800;">
+                    <i class="fa fa-users-gear" style="color: var(--gold);"></i> NCA Control — Personnel &amp; RBAC Designation Allocation
+                </h3>
+                <button type="button" class="sim-btn" data-close-modal="rbac-admin-modal">&times;</button>
+            </div>
+
+            <form id="rbac-create-user-form" style="background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-glass); border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--gold); margin-bottom: 0.7rem;">
+                    Allocate New Election Agent / Official
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 0.65rem;">
+                    <input type="text" id="new-user-username" class="form-control" placeholder="Username" required />
+                    <input type="email" id="new-user-email" class="form-control" placeholder="Email (@decision2027.ke)" required />
+                    <input type="text" id="new-user-fullname" class="form-control" placeholder="Full Name" required />
+                </div>
+                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr 0.7fr 0.7fr 0.7fr; gap: 0.65rem; margin-bottom: 0.75rem;">
+                    <input type="password" id="new-user-password" class="form-control" placeholder="Password (min 8 chars)" required />
+                    <select id="new-user-role" class="form-control">
+                        <option value="PA">PA (Station Agent)</option>
+                        <option value="CPA1">CPA1 (Constituency)</option>
+                        <option value="CPA2">CPA2 (County)</option>
+                        <option value="NCA">NCA (National Admin)</option>
+                    </select>
+                    <input type="number" id="new-user-county" class="form-control" placeholder="County ID" min="1" max="47" />
+                    <input type="number" id="new-user-constituency" class="form-control" placeholder="Const ID" min="1" max="290" />
+                    <input type="number" id="new-user-station" class="form-control" placeholder="Station ID" min="1" />
+                </div>
+                <button type="submit" class="btn-action" style="padding: 0.48rem 1rem; font-size: 0.8rem;">
+                    <i class="fa fa-user-plus"></i> Allocate User &amp; Role
+                </button>
+            </form>
+
+            <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Jurisdiction</th>
+                            <th>Status</th>
+                            <th>Reassign Designation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rbac-users-tbody">
+                        <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">Loading personnel...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Toast Notification -->
+    <div id="toast" class="toast-box" role="status" aria-live="polite">
+        <i id="toast-icon" class="fa fa-circle-check" style="color: var(--gold); font-size: 1.15rem;"></i>
+        <span id="toast-msg">Decision 2027 Control HQ Ready</span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/map_and_3d.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

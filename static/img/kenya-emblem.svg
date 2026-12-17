@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFD700"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FFF3A0"/>
+    </linearGradient>
+    <linearGradient id="bgNavy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#151c3d"/>
+      <stop offset="100%" stop-color="#090a16"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="26" fill="url(#bgNavy)" stroke="url(#goldRing)" stroke-width="4"/>
+  <!-- Crossed Spears -->
+  <line x1="28" y1="92" x2="92" y2="28" stroke="#e2e8f0" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="92" y1="92" x2="28" y2="28" stroke="#e2e8f0" stroke-width="3.5" stroke-linecap="round"/>
+  <polygon points="94,26 84,30 90,36" fill="#FFD700"/>
+  <polygon points="26,26 36,30 30,36" fill="#FFD700"/>
+  <!-- Maasai Shield -->
+  <path d="M60 22 C76 30 82 46 82 60 C82 76 74 90 60 98 C46 90 38 76 38 60 C38 46 44 30 60 22 Z" fill="#BB0000" stroke="#ffffff" stroke-width="2.5"/>
+  <!-- Top Black Band -->
+  <path d="M60 22 C70 27 76 35 79 44 L41 44 C44 35 50 27 60 22 Z" fill="#111111"/>
+  <!-- Bottom Green Band -->
+  <path d="M41 76 L79 76 C76 85 70 93 60 98 C50 93 44 85 41 76 Z" fill="#006600"/>
+  <!-- White Separator Lines -->
+  <line x1="41" y1="44" x2="79" y2="44" stroke="#ffffff" stroke-width="2"/>
+  <line x1="41" y1="76" x2="79" y2="76" stroke="#ffffff" stroke-width="2"/>
+  <!-- Center Gold Star / Ballot Mark -->
+  <circle cx="60" cy="60" r="10" fill="#090a16" stroke="#FFD700" stroke-width="2.5"/>
+  <path d="M55 60 L58.5 63.5 L66 56" fill="none" stroke="#FFD700" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

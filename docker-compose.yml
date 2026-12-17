@@ -1,0 +1,52 @@
+# ==============================================================================
+# Decision 2027 — Elections Control HQ
+# Docker Compose Production & Local Staging Stack
+# ==============================================================================
+
+services:
+  decision-2027:
+    image: pkmombasa/decision-2027:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: decision-2027-hq
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: "${ENVIRONMENT:-staging}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      PORT: "8080"
+      DATABASE_URL: "${DATABASE_URL:-sqlite:////app/data/decision2027.db}"
+      UPLOAD_DIR: "/app/uploads"
+      ELECTION_DATE: "${ELECTION_DATE:-2027-08-10}"
+      MAX_VOTERS_PER_STATION: "${MAX_VOTERS_PER_STATION:-700}"
+      MAX_NATIONAL_REGISTERED_VOTERS: "${MAX_NATIONAL_REGISTERED_VOTERS:-27000000}"
+      GCP_PROJECT_ID: "${GCP_PROJECT_ID:-pkmombasa}"
+      DOCKERHUB_REPO: "${DOCKERHUB_REPO:-pkmombasa/decision-2027}"
+    volumes:
+      - decision2027_data:/app/data
+      - decision2027_uploads:/app/uploads
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/config', timeout=3)"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+volumes:
+  decision2027_data:
+    driver: local
+  decision2027_uploads:
+    driver: local

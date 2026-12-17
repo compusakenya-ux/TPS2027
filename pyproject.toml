@@ -1,0 +1,30 @@
+[project]
+name = "decision-2027"
+version = "1.0.0"
+description = "Decision 2027 — Elections Control HQ (Kenya General Election Tallying & Monitoring Platform)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "sqlalchemy>=2.0.36",
+    "pydantic[email]>=2.10.0",
+    "jinja2>=3.1.4",
+    "pyjwt>=2.10.0",
+    "argon2-cffi>=23.1.0",
+    "python-multipart>=0.0.17",
+    "reportlab>=4.2.5",
+    "httpx>=0.28.0",
+    "google-genai>=1.0.0",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
